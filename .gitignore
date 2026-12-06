@@ -1,0 +1,16 @@
+# Never commit game files or anything extracted from the APK
+*.apk
+*.obb
+*.xapk
+*.so
+*.dex
+*.aab
+assets/
+res/
+lib/
+game-files/
+# build output
+build/
+out/
+.vs/
+*.user

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launcher</title>
+<style>
+:root{--bg:#14161a;--panel:#1c1f25;--line:#2b2f38;--text:#e8eaee;--mute:#99a0ad;--accent:#e0a526;--accent-ink:#1a1405;--bad:#e5564d;--ok:#4cc38a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+nav h1{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 8px 16px}
+nav button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;color:var(--mute)}
+nav button:hover{background:#252932;color:var(--text)}
+nav button[aria-current=true]{background:#2a2f3a;color:var(--text)}
+nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:28px 32px;max-width:720px;width:100%}
+section{display:none}section.on{display:block}
+h2{margin:0 0 4px;font-size:22px}
+.sub{color:var(--mute);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row small{display:block;color:var(--mute)}
+select,input[type=text]{background:#12141a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input[type=text]{flex:1;min-width:0}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.btn{all:unset;cursor:pointer;background:#2a2f3a;padding:9px 16px;border-radius:8px;white-space:nowrap}
+.btn:hover{background:#343a47}
+.btn.primary{background:var(--accent);color:var(--accent-ink);font-weight:600;padding:12px 28px;font-size:16px}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.pathrow{display:flex;gap:10px}
+.status{margin-top:10px;font-size:14px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.bar{height:8px;background:#12141a;border-radius:99px;overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+pre{background:#101217;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:180px;overflow:auto;margin:10px 0 0;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--mute);white-space:pre-wrap}
+.demo{background:#3a2f12;color:#f3d88a;border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:16px;display:none}
+@media(max-width:640px){body{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}nav h1{display:none}main{padding:20px 16px}}
+</style>
+</head>
+<body>
+<nav aria-label="Launcher">
+  <h1>Launcher</h1>
+  <button data-tab="play" aria-current="true">Play</button>
+  <button data-tab="settings">Settings</button>
+  <button data-tab="about">About</button>
+</nav>
+<main>
+  <div class="demo" id="demo">Preview mode: no loader attached, so actions are simulated.</div>
+
+  <section id="play" class="on">
+    <h2>Play</h2>
+    <p class="sub">Point the launcher at your own copy of the game files.</p>
+    <div class="card">
+      <label for="folder"><b>Game files folder</b></label>
+      <div class="pathrow" style="margin-top:8px">
+        <input type="text" id="folder" placeholder="No folder selected" readonly>
+        <button class="btn" id="pick">Browse…</button>
+      </div>
+      <div class="status" id="folderStatus" role="status"></div>
+    </div>
+    <div class="card" id="loadCard" hidden>
+      <b id="loadText">Starting…</b>
+      <div class="bar"><i id="loadBar"></i></div>
+      <pre id="log" aria-live="polite"></pre>
+    </div>
+    <button class="btn primary" id="play-btn" disabled>Start game</button>
+  </section>
+
+  <section id="settings">
+    <h2>Settings</h2>
+    <p class="sub">Saved automatically.</p>
+    <div class="card">
+      <div class="row"><div>Language<small>In-game text language</small></div>
+        <select id="language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></div>
+      <div class="row"><div>Fullscreen</div><input type="checkbox" id="fullscreen"></div>
+      <div class="row"><div>VSync</div><input type="checkbox" id="vsync" checked></div>
+      <div class="row"><div>Render scale<small>Lower can help on older GPUs</small></div>
+        <select id="scale"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.5">150%</option></select></div>
+    </div>
+    <div class="card">
+      <div class="row"><div>Controls<small>Input sent to the game</small></div>
+        <select id="controls"><option value="kbm">Keyboard and mouse</option><option value="pad">Gamepad</option><option value="both" selected>Both</option></select></div>
+      <div class="row"><div>Show log window</div><input type="checkbox" id="showlog"></div>
+    </div>
+  </section>
+
+  <section id="about">
+    <h2>About</h2>
+    <p class="sub">Unofficial loader. Not affiliated with the game's publisher.</p>
+    <div class="card">
+      <p style="margin-top:0">This launcher does not include any game files. You need your own legal copy of the game, and you choose where its files are.</p>
+      <p style="margin-bottom:0;color:var(--mute)">Loader version: <span id="ver">dev</span></p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var hasHost=!!(window.chrome&&window.chrome.webview);
+  var state={folder:"",ok:false};
+  // ---- page -> loader ----
+  function send(msg){ if(hasHost){window.chrome.webview.postMessage(msg)} else {mock(msg)} }
+  // ---- loader -> page ----  (host calls window.launcher.receive(obj) or posts via webview 'message')
+  function receive(m){
+    if(m.type==="folder"){state.folder=m.path||"";state.ok=!!m.ok;$("folder").value=state.folder;
+      var s=$("folderStatus");s.className="status "+(m.ok?"ok":"bad");
+      s.textContent=m.ok?"Game files found.":(m.missing&&m.missing.length?"Missing: "+m.missing.join(", "):"Folder not valid.");
+      $("play-btn").disabled=!m.ok}
+    else if(m.type==="progress"){$("loadCard").hidden=false;$("loadBar").style.width=Math.round((m.value||0)*100)+"%";if(m.text)$("loadText").textContent=m.text}
+    else if(m.type==="log"){var l=$("log");l.textContent+=m.text+"\n";l.scrollTop=l.scrollHeight}
+    else if(m.type==="settings"){applySettings(m.settings||{})}
+    else if(m.type==="version"){$("ver").textContent=m.value}
+    else if(m.type==="error"){$("loadText").textContent="Error: "+m.text;$("play-btn").disabled=false}
+  }
+  window.launcher={receive:receive};
+  if(hasHost)window.chrome.webview.addEventListener("message",function(e){receive(e.data)});
+
+  // ---- settings ----
+  var ids=["language","fullscreen","vsync","scale","controls","showlog"];
+  function readSettings(){var o={};ids.forEach(function(id){var el=$(id);o[id]=el.type==="checkbox"?el.checked:el.value});return o}
+  function applySettings(s){ids.forEach(function(id){if(!(id in s))return;var el=$(id);if(el.type==="checkbox")el.checked=!!s[id];else el.value=s[id]});
+    $("log").style.display=$("showlog").checked?"block":"none"}
+  ids.forEach(function(id){$(id).addEventListener("change",function(){
+    $("log").style.display=$("showlog").checked?"block":"none";
+    var s=readSettings();send({type:"saveSettings",settings:s});
+    if(!hasHost){try{localStorage.setItem("launcher",JSON.stringify(s))}catch(e){}}})});
+
+  // ---- tabs ----
+  document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){
+    document.querySelectorAll("nav button").forEach(function(x){x.removeAttribute("aria-current")});
+    b.setAttribute("aria-current","true");
+    document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id===b.dataset.tab)})})});
+
+  // ---- actions ----
+  $("pick").addEventListener("click",function(){send({type:"pickFolder"})});
+  $("play-btn").addEventListener("click",function(){
+    $("play-btn").disabled=true;$("loadCard").hidden=false;$("loadBar").style.width="0";$("loadText").textContent="Starting…";
+    send({type:"play",folder:state.folder,settings:readSettings()})});
+
+  // ---- preview mode (plain browser) ----
+  function mock(msg){
+    if(msg.type==="pickFolder"){setTimeout(function(){receive({type:"folder",path:"C:\\Games\\MyGameFiles",ok:true})},200)}
+    if(msg.type==="play"){var v=0;receive({type:"log",text:"[preview] starting loader…"});
+      var t=setInterval(function(){v+=.1;receive({type:"progress",value:v,text:v<1?"Loading…":"Ready"});
+        if(v>=1){clearInterval(t);receive({type:"log",text:"[preview] done"});$("play-btn").disabled=false}},250)}
+  }
+  if(!hasHost){$("demo").style.display="block";
+    try{var s=JSON.parse(localStorage.getItem("launcher")||"null");if(s)applySettings(s)}catch(e){}}
+  $("log").style.display=$("showlog").checked?"block":"none";
+  send({type:"ready"});
+})();
+</script>
+</body>
+</html>
